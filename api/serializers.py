@@ -23,6 +23,7 @@ class ProductSerializer(serializers.ModelSerializer):
 
 
 class Cartserializer(serializers.ModelSerializer):
+    product=ProductSerializer(read_only=True)
     class Meta:
         model=Cart
         fields="__all__"

@@ -83,16 +83,26 @@ class CartViewset(ModelViewSet):
     def partial_update(self, request,pk=0):
             return Response(data={"msg":"Not allowed"},status=status.HTTP_403_FORBIDDEN)    
     
-    @action(methods=["POST"],detail=True)
-    def placeorder(self,request,pk=0):
-        user=request.user
-        product=self.get_object()
-        dser=OrderSerializer(data=request.data)
+    @action(methods=["POST"], detail=True)
+    def placeorder(self, request, pk=0):
+        user = request.user
+        # 1. Get the Cart object
+        cart_item = self.get_object() 
+        
+        # 2. Extract the Product from that Cart object
+        product_to_order = cart_item.product 
+        
+        dser = OrderSerializer(data=request.data)
         if dser.is_valid():
-            dser.save(user=user,product=product)
-            Cart.objects.get(id=self.get_object().id).delete()
-            return Response(data=dser.data,status=status.HTTP_200_OK)
-        return Response(data=dser.errors,status=status.HTTP_400_BAD_REQUEST)
+            # 3. Pass the actual Product instance to the save method
+            dser.save(user=user, product=product_to_order)
+            
+            # 4. Delete the item from cart after successful order
+            cart_item.delete() 
+            
+            return Response(data=dser.data, status=status.HTTP_200_OK)
+        
+        return Response(data=dser.errors, status=status.HTTP_400_BAD_REQUEST)
     
 
 class OrderViewset(ModelViewSet):
@@ -112,3 +122,11 @@ class OrderViewset(ModelViewSet):
         return Response(data={"msg":"Not Allowed"},status=status.HTTP_406_NOT_ACCEPTABLE)
     def destroy(self, request):
         return Response(data={"msg":"Not Allowed"},status=status.HTTP_406_NOT_ACCEPTABLE)
+    
+    
+    @action(methods=["PATCH"],detail=True)
+    def cancelorder(self,request,pk=0):
+        order=self.get_object()
+        order.status="Cancelled"
+        order.save()
+        return Response(data={"msg":"Order Cancelled"},status=status.HTTP_200_OK)
